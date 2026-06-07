@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Dict
 from torch import GradScaler
 from torch.optim import AdamW
+from torch.nn import CrossEntropyLoss
 from torch.optim.lr_scheduler import PolynomialLR
 
 from data_handler.ray_hf_dataset import (
@@ -21,6 +22,7 @@ from data_handler.ray_hf_dataset import (
     process_batch,
     get_ray_datasets_4_training,
 )
+from loss_func.focal_loss import FocalLoss
 from metrics.compute_metrics import SemSegMetricsCalculator
 from models.seg_former import SegFormerFinetune
 
@@ -54,6 +56,7 @@ def train_loop_per_worker(config: Dict):
     weight_decay = config["weight_decay"]
     num_epochs = config["num_epochs"]
     batch_size = config["batch_size"]
+    loss_fn = config.get("loss_fn", "cross_entropy")
     model_compile = config.get("model_compile", False)
     exp_name = config.get("exp_name", "bfp_segformer_ray_train")
     path_ckpt_models = Path(config.get("path_ckpt_models", "tmp_models"))
@@ -110,6 +113,7 @@ def train_loop_per_worker(config: Dict):
         mlflow.log_param("optimization.learning_rate", learning_rate)
         mlflow.log_param("optimization.weight_decay", weight_decay)
         mlflow.log_param("optimization.batch_size", batch_size)
+        mlflow.log_param("optimization.loss_fn", loss_fn)
 
         mlflow.log_param("dataset.dataset_path", DATASET_PATH)
         mlflow.log_param("dataset.num_classes", num_classes)
@@ -152,6 +156,14 @@ def train_loop_per_worker(config: Dict):
 
     # Setup AMP scaler
     amp_scaler = GradScaler(device="cuda")
+
+    # Setup loss function
+    if loss_fn == "cross_entropy":
+        criterion = CrossEntropyLoss()
+    elif loss_fn == "focal":
+        criterion = FocalLoss()
+    else:
+        raise ValueError(f"Unknown loss function: {loss_fn}")
 
     # Metrics calculators (torchmetrics handles distributed sync)
     train_metrics = SemSegMetricsCalculator(
@@ -203,14 +215,15 @@ def train_loop_per_worker(config: Dict):
             optimizer.zero_grad()
 
             with torch.autocast(device_type=device.type, dtype=torch.bfloat16):
-                output = model(pixel_values=images_tensor, labels=masks_tensor)
-                loss = output["loss"]
+                output = model(pixel_values=images_tensor)
+                logits = output["logits"]
+                loss = criterion(logits, masks_tensor)
 
             amp_scaler.scale(loss).backward()
             amp_scaler.step(optimizer)
             amp_scaler.update()
 
-            pred_labels = output["logits"].argmax(dim=1)
+            pred_labels = logits.argmax(dim=1)
             train_metrics.update_metrics(masks_tensor, pred_labels)
 
             running_train_loss += loss.item()
@@ -245,10 +258,11 @@ def train_loop_per_worker(config: Dict):
                 images_tensor = images_tensor.to(device, dtype=torch.float)
                 masks_tensor = masks_tensor.to(device, dtype=torch.long)
 
-                output = model(pixel_values=images_tensor, labels=masks_tensor)
-                loss = output["loss"]
+                output = model(pixel_values=images_tensor)
+                logits = output["logits"]
+                loss = criterion(logits, masks_tensor)
 
-                pred_labels = output["logits"].argmax(dim=1)
+                pred_labels = logits.argmax(dim=1)
                 val_metrics.update_metrics(masks_tensor, pred_labels)
 
                 running_val_loss += loss.item()
@@ -375,6 +389,7 @@ def train_pipeline_ray(
     learning_rate: float = 2e-5,
     weight_decay: float = 0.01,
     batch_size: int = 8,
+    loss_fn: str = "focal",
     num_workers: int = 1,
     use_gpu: bool = True,
     num_cpu_workers: int = 4,
@@ -408,6 +423,8 @@ def train_pipeline_ray(
         weight decay (default: 0.01)
     batch_size: int
         batch size per worker (default: 8)
+    loss_fn: str
+        loss function to use: "cross_entropy" or "focal" (default: "focal")
     num_workers: int
         number of Ray Train workers (default: 1)
     use_gpu: bool
@@ -477,6 +494,7 @@ def train_pipeline_ray(
         "weight_decay": weight_decay,
         "num_epochs": num_epochs,
         "batch_size": batch_size,
+        "loss_fn": loss_fn,
         "model_compile": model_compile,
         "exp_name": exp_name,
         "mlflow_tracking_uri": mlflow_tracking_uri,
