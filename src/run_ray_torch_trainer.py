@@ -47,6 +47,13 @@ def parse_arguments() -> argparse.Namespace:
         help="batch size per worker to use for training",
     )
     parser.add_argument(
+        "--loss-fn",
+        default="focal",
+        type=str,
+        choices=["cross_entropy", "focal"],
+        help="loss function to be used for training",
+    )
+    parser.add_argument(
         "--num-epochs",
         default=50,
         type=int,
@@ -153,6 +160,7 @@ def main() -> None:
         learning_rate=ARGS.learning_rate,
         weight_decay=ARGS.weight_decay,
         batch_size=ARGS.batch_size,
+        loss_fn=ARGS.loss_fn,
         num_workers=ARGS.num_workers,
         use_gpu=ARGS.use_gpu,
         num_cpu_workers=ARGS.num_cpu_workers,
