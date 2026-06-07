@@ -31,10 +31,6 @@ os.environ["NCCL_SOCKET_IFNAME"] = "lo"
 os.environ["NCCL_P2P_DISABLE"] = "1"
 
 
-# Class names for binary building segmentation
-CLASS_NAMES = ["background", "building"]
-
-
 def train_loop_per_worker(config: Dict):
     """
     Training loop that runs on each Ray Train worker for SegFormer
@@ -51,6 +47,7 @@ def train_loop_per_worker(config: Dict):
     # Extract config
     pretrained_model_name = config["pretrained_model_name"]
     num_classes = config["num_classes"]
+    class_names = config["class_names"]
     freeze_encoder = config["freeze_encoder"]
     learning_rate = config["learning_rate"]
     weight_decay = config["weight_decay"]
@@ -117,7 +114,7 @@ def train_loop_per_worker(config: Dict):
 
         mlflow.log_param("dataset.dataset_path", DATASET_PATH)
         mlflow.log_param("dataset.num_classes", num_classes)
-        mlflow.log_param("dataset.class_names", CLASS_NAMES)
+        mlflow.log_param("dataset.class_names", class_names)
 
         mlflow.log_param("model.pretrained_model_name", pretrained_model_name)
         mlflow.log_param("model.freeze_encoder", freeze_encoder)
@@ -384,6 +381,7 @@ def train_loop_per_worker(config: Dict):
 def train_pipeline_ray(
     pretrained_model_name: str = "nvidia/segformer-b5-finetuned-ade-640-640",
     num_classes: int = 2,
+    class_names: list = None,
     freeze_encoder: bool = False,
     num_epochs: int = 50,
     learning_rate: float = 2e-5,
@@ -412,6 +410,8 @@ def train_pipeline_ray(
         (default: "nvidia/segformer-b5-finetuned-ade-640-640")
     num_classes: int
         number of semantic classes (default: 2, background + building)
+    class_names: list
+        list of class name strings (default: None, uses ["background", "building"])
     freeze_encoder: bool
         whether to freeze the encoder and only train decode head
         (default: False)
@@ -455,6 +455,9 @@ def train_pipeline_ray(
     if not path_ckpt_models.is_dir():
         path_ckpt_models.mkdir(parents=True, exist_ok=True)
 
+    if class_names is None:
+        class_names = ["background", "building"]
+
     # Initialize Ray if not already running
     if not ray.is_initialized():
         ray.init(
@@ -489,6 +492,7 @@ def train_pipeline_ray(
     train_config = {
         "pretrained_model_name": pretrained_model_name,
         "num_classes": num_classes,
+        "class_names": class_names,
         "freeze_encoder": freeze_encoder,
         "learning_rate": learning_rate,
         "weight_decay": weight_decay,
