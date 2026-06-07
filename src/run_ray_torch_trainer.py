@@ -23,6 +23,13 @@ def parse_arguments() -> argparse.Namespace:
         help="number of semantic classes (background + building)",
     )
     parser.add_argument(
+        "--class-names",
+        nargs="*",
+        type=str,
+        default=["background", "building"],
+        help="list of class names corresponding to the semantic classes",
+    )
+    parser.add_argument(
         "--freeze-encoder",
         default=False,
         action=argparse.BooleanOptionalAction,
@@ -155,6 +162,7 @@ def main() -> None:
     train_pipeline_ray(
         pretrained_model_name=ARGS.pretrained_model_name,
         num_classes=ARGS.num_classes,
+        class_names=ARGS.class_names,
         freeze_encoder=ARGS.freeze_encoder,
         num_epochs=ARGS.num_epochs,
         learning_rate=ARGS.learning_rate,
