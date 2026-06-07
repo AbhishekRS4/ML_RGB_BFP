@@ -70,22 +70,20 @@ class SegFormerFinetune(nn.Module):
             the range expected by the pretrained model
         labels: torch.Tensor, optional
             ground truth segmentation mask of shape (batch_size, H, W) with
-            integer class labels; if provided, the model computes the
-            cross-entropy loss internally
+            integer class labels; not used for loss computation internally,
+            kept for interface compatibility
 
         ------
         Return
         ------
         dict with keys:
-            "loss": torch.Tensor or None
-                the computed loss if labels are provided, else None
             "logits": torch.Tensor
                 raw logits of shape (batch_size, num_classes, H, W),
                 upsampled to match the input spatial resolution
         """
         outputs = self.model(
             pixel_values=pixel_values,
-            labels=labels,
+            labels=None,
         )
 
         # The model outputs logits at 1/4 resolution; upsample to input size
@@ -98,7 +96,6 @@ class SegFormerFinetune(nn.Module):
         )
 
         result = {
-            "loss": outputs.loss,
             "logits": upsampled_logits,
         }
         return result
