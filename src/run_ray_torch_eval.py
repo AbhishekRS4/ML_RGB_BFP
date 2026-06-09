@@ -35,13 +35,6 @@ def parse_arguments() -> argparse.Namespace:
         help="batch size for evaluation",
     )
     parser.add_argument(
-        "--loss-fn",
-        default="cross_entropy",
-        type=str,
-        choices=["cross_entropy", "focal"],
-        help="loss function to compute evaluation loss",
-    )
-    parser.add_argument(
         "--dataset-path",
         default="hf://datasets/hotosm/vhr-building-segmentation/data",
         type=str,
@@ -66,7 +59,6 @@ def main() -> None:
         batch_size=ARGS.batch_size,
         num_classes=ARGS.num_classes,
         class_names=ARGS.class_names,
-        loss_fn=ARGS.loss_fn,
         dataset_path=ARGS.dataset_path,
         output_log_file=ARGS.output_log_file,
     )
