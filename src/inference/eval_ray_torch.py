@@ -13,7 +13,7 @@ from data_handler.ray_hf_dataset import (
     process_batch,
     get_ray_datasets_4_testing,
 )
-from metrics.compute_metrics import SemSegMetricsCalculator, get_confusion_matrix_figure
+from metrics.compute_metrics import SemSegMetricsCalculator
 from models.seg_former import SegFormerFinetune
 
 
@@ -83,7 +83,6 @@ def evaluate_model(
     batch_size: int = 8,
     num_classes: int = 2,
     class_names: List[str] = None,
-    loss_fn: str = "cross_entropy",
     dataset_path: str = DATASET_PATH,
     output_log_file: str = "ray_torch_eval.log",
 ) -> None:
@@ -91,7 +90,7 @@ def evaluate_model(
     Evaluate the SegFormer model on validation and test datasets using
     Ray Data for streaming the HuggingFace parquet dataset.
 
-    Computes loss, accuracy, F1, precision, recall, Dice score, and mIoU
+    Computes accuracy, F1, precision, recall, Dice score, and mIoU
     for each split.
 
     ---------
@@ -105,9 +104,6 @@ def evaluate_model(
         number of semantic classes (default: 2)
     class_names: List[str]
         list of class name strings (default: None, uses ["background", "building"])
-    loss_fn: str
-        loss function for computing eval loss: "cross_entropy" or "focal"
-        (default: "cross_entropy")
     dataset_path: str
         HuggingFace dataset path using hf:// protocol
     output_log_file: str
@@ -139,20 +135,6 @@ def evaluate_model(
     else:
         logging.warning("CUDA device not found, using CPU for evaluation.")
         device = torch.device("cpu")
-
-    # Setup loss function
-    if loss_fn == "cross_entropy":
-        from torch.nn import CrossEntropyLoss
-
-        criterion = CrossEntropyLoss()
-    elif loss_fn == "focal":
-        from loss_func.focal_loss import FocalLoss
-
-        criterion = FocalLoss()
-    else:
-        raise ValueError(f"Unknown loss function: {loss_fn}")
-
-    criterion = criterion.to(device)
 
     # Load model from checkpoint
     logging.info(f"Loading model from checkpoint: {checkpoint_path}")
@@ -204,9 +186,6 @@ def evaluate_model(
         )
         metrics_calculator.reset_metrics()
 
-        running_loss = 0.0
-        num_batches = 0
-
         with torch.no_grad():
             for batch in dataset.iter_batches(
                 batch_size=batch_size,
@@ -219,15 +198,9 @@ def evaluate_model(
 
                 output = model(pixel_values=images_tensor)
                 logits = output["logits"]
-                loss = criterion(logits, masks_tensor)
 
                 pred_labels = logits.argmax(dim=1)
                 metrics_calculator.update_metrics(masks_tensor, pred_labels)
-
-                running_loss += loss.item()
-                num_batches += 1
-
-        avg_loss = running_loss / max(num_batches, 1)
 
         (
             acc,
@@ -240,7 +213,6 @@ def evaluate_model(
         ) = metrics_calculator.compute_metrics()
 
         split_results = {
-            "loss": avg_loss,
             "accuracy": float(acc),
             "f1": float(f1),
             "precision": float(prec),
@@ -252,7 +224,6 @@ def evaluate_model(
 
         logging.info(
             f"{split_name.capitalize()} Results:\n"
-            f"  loss:      {avg_loss:.4f}\n"
             f"  accuracy:  {float(acc):.4f}\n"
             f"  f1:        {float(f1):.4f}\n"
             f"  precision: {float(prec):.4f}\n"
@@ -274,7 +245,7 @@ def evaluate_model(
     logging.info("=" * 60)
     logging.info(f"{'Metric':<12} {'Validation':>12} {'Test':>12}")
     logging.info("-" * 40)
-    for metric in ["loss", "accuracy", "f1", "precision", "recall", "dice", "mean_iou"]:
+    for metric in ["accuracy", "f1", "precision", "recall", "dice", "mean_iou"]:
         val_val = results["validation"][metric]
         test_val = results["test"][metric]
         logging.info(f"{metric:<12} {val_val:>12.4f} {test_val:>12.4f}")
@@ -282,4 +253,4 @@ def evaluate_model(
     logging.info("=" * 60)
     logging.info("Evaluation complete!")
 
-    return results
+    return
