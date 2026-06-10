@@ -37,7 +37,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--learning-rate",
-        default=2e-5,
+        default=5e-5,
         type=float,
         help="learning rate to use for training",
     )
@@ -49,7 +49,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--batch-size",
-        default=8,
+        default=16,
         type=int,
         help="batch size per worker to use for training",
     )
@@ -120,6 +120,18 @@ def parse_arguments() -> argparse.Namespace:
         type=str,
         help="full path to the log file where training logs are recorded",
     )
+    parser.add_argument(
+        "--ray-memory-usage-threshold",
+        default="0.85",
+        type=str,
+        help="RAY_memory_usage_threshold env var value for Ray runtime",
+    )
+    parser.add_argument(
+        "--ray-memory-monitor-refresh-ms",
+        default="0",
+        type=str,
+        help="RAY_memory_monitor_refresh_ms env var value for Ray runtime",
+    )
 
     ARGS, _ = parser.parse_known_args()
     return ARGS
@@ -178,6 +190,8 @@ def main() -> None:
         mlflow_tracking_uri=ARGS.mlflow_tracking_uri,
         run_name=ARGS.run_name,
         out_log_file=ARGS.output_log_file,
+        ray_memory_usage_threshold=ARGS.ray_memory_usage_threshold,
+        ray_memory_monitor_refresh_ms=ARGS.ray_memory_monitor_refresh_ms,
     )
     return
 
