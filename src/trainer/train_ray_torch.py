@@ -367,6 +367,7 @@ def train_loop_per_worker(config: Dict):
                     f"  Checkpoint saved: {file_model_name} "
                     f"(val mIoU: {best_val_miou:.4f})"
                 )
+                file_model_name.unlink()
 
         # ray.train.report must be called by all workers (collective operation)
         ray.train.report(metrics=metrics)
@@ -397,6 +398,8 @@ def train_pipeline_ray(
     mlflow_tracking_uri: str = None,
     run_name: str = "bfp_segformer_ray_train",
     out_log_file: str = "ray_torch_trainer.log",
+    ray_memory_usage_threshold: str = "0.85",
+    ray_memory_monitor_refresh_ms: str = "0",
 ) -> None:
     """
     Main training pipeline using Ray TorchTrainer for finetuning SegFormer
@@ -459,11 +462,22 @@ def train_pipeline_ray(
         class_names = ["background", "building"]
 
     # Initialize Ray if not already running
-    if not ray.is_initialized():
-        ray.init(
-            runtime_env={
-                "working_dir": str(Path(__file__).resolve().parent.parent),
+    config_env = {
+        "runtime_env": {
+            "env_vars": {
+                "RAY_memory_usage_threshold": ray_memory_usage_threshold,
+                "RAY_memory_monitor_refresh_ms": ray_memory_monitor_refresh_ms,
             }
+        }
+    }
+
+    if not ray.is_initialized():
+        runtime_env = {
+            "working_dir": str(Path(__file__).resolve().parent.parent),
+            "env_vars": config_env["runtime_env"]["env_vars"],
+        }
+        ray.init(
+            runtime_env=runtime_env,
         )
 
     # Create Ray Datasets from HuggingFace parquet files
