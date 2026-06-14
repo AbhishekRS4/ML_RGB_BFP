@@ -12,7 +12,7 @@ def parse_arguments() -> argparse.Namespace:
 
     parser.add_argument(
         "--pretrained-model-name",
-        default="nvidia/segformer-b5-finetuned-ade-640-640",
+        default="nvidia/segformer-b4-finetuned-ade-512-512",
         type=str,
         help="HuggingFace model identifier for the pretrained SegFormer checkpoint",
     )
