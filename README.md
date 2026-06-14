@@ -8,6 +8,7 @@
 * Run the following script for evaluation on huggingface streaming dataset - [src/run_ray_torch_eval.py](src/run_ray_torch_eval.py)
 
 ## Model Performance
+
 | ----------------------------------------- | --------- | --------- | --------- | --------- |
 | Model                                     | Val Dice  | Val mIOU  | Test Dice | Test mIOU |
 | ----------------------------------------- | --------- | --------- | --------- | --------- |
