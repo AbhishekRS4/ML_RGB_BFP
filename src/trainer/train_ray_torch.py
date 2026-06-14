@@ -199,7 +199,7 @@ def train_loop_per_worker(config: Dict):
         train_batch_iter = train_data_shard.iter_batches(
             batch_size=batch_size,
             batch_format="numpy",
-            prefetch_batches=4,
+            prefetch_batches=1,
             local_shuffle_buffer_size=batch_size * 8,
             drop_last=True,
         )
@@ -478,6 +478,8 @@ def train_pipeline_ray(
         }
         ray.init(
             runtime_env=runtime_env,
+            object_store_memory=5 * 1024**3,
+            log_to_driver=False,
         )
 
     # Create Ray Datasets from HuggingFace parquet files
@@ -485,19 +487,19 @@ def train_pipeline_ray(
     train_ds, val_ds = get_ray_datasets_4_training(dataset_path)
 
     # Apply preprocessing via map_batches
-    train_ds = train_ds.repartition(num_blocks=16).map_batches(
+    train_ds = train_ds.map_batches(
         ray_preprocess,
         batch_format="numpy",
         batch_size=batch_size,
         num_cpus=1,
-        compute=ray.data.TaskPoolStrategy(size=4),
+        compute=ray.data.TaskPoolStrategy(size=2),
     )
-    val_ds = val_ds.repartition(num_blocks=16).map_batches(
+    val_ds = val_ds.map_batches(
         ray_preprocess,
         batch_format="numpy",
         batch_size=batch_size,
         num_cpus=1,
-        compute=ray.data.TaskPoolStrategy(size=4),
+        compute=ray.data.TaskPoolStrategy(size=2),
     )
 
     logging.info(f"Train dataset schema: {train_ds.schema()}")
