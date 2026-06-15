@@ -42,7 +42,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--learning-rate",
-        default=5e-5,
+        default=3e-5,
         type=float,
         help="learning rate to use for training",
     )
