@@ -2,6 +2,7 @@
 
 ## Info
 * This project repo contains code for Ray Torch DDP training for building footprint streaming dataset from huggingface. The model can be effectively trained without the need to download the dataset to the disk. The Ray Torch DDP training pipelines are certainly helpful when dealing with extremely large scale dataset.
+* This training pipeline works directly on the dataset hosted on HugginFace Hub so there is no need for explicit downloading of the dataset on the disk for running the training pipeline.
 
 
 ## Instructions
@@ -18,4 +19,4 @@
 
 
 ## Notes
-* The model training and inference using Ray Torch is much efficient for streaming datasets
+* The model training and eval with Ray Torch is much straight-forward and efficient for streaming datasets.
