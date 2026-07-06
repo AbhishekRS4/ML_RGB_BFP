@@ -1,0 +1,1 @@
+docker run --gpus all -p 8000:8000 -v /home/abhishek/code_repos/temp_scripts/ML_RGB_BFP/mlruns/346523449775583683/95bb79d777514d1a8891bae67805a00a/artifacts/model_artifacts/segformer_epoch_6.pt:/app/segformer_epoch_6.pt  ml-rgb-bfp-serve --checkpoint /app/segformer_epoch_6.pt
