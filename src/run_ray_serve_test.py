@@ -11,7 +11,7 @@ Usage:
 import argparse
 import logging
 
-from utils.test_server import send_requests
+from utils.test_ray_serve import send_requests
 
 
 def main():
