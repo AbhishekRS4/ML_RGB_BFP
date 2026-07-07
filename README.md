@@ -33,5 +33,5 @@
 
 ## Notes
 * The model training and eval with Ray Torch is straight-forward and efficient for streaming datasets.
-* The model serving with Ray is straight-forward and a scalable approach.
-* The model serving with Kafka is straight-forward and suitable scalable approach for image streaming.
+* The model serving with Ray is straight-forward and a scalable approach. This is particularly useful for scaling distributed serving. It is stateless regarding message history.
+* The model serving with Kafka is straight-forward and suitable approach for image streaming. This is particularly useful for real-time streams with persistent storage of historical messages.
