@@ -7,6 +7,9 @@ requires-python = ">=3.10"
 dependencies = []
 
 [dependency-groups]
+dev-kafka = [
+    "confluent-kafka==2.15.0",
+]
 dev-ray-torch = [
     "huggingface-hub==1.17.0",
     "matplotlib==3.10.5",
