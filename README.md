@@ -18,6 +18,8 @@
 * To run the docker image with ray serve deployment app, use the bash script [scripts/run_ray_docker_image.sh](scripts/run_ray_docker_image.sh)
 
 ## Instructions for Kafka model serving
+* Since the images are of low quality and are less in size (< 1 MB), Kafka is also used to experiment
+with the message streaming
 * Run the following script to download sample test images from HF for testing Ray model serving - [src/run_dataset_downloader.py](src/run_dataset_downloader.py)
 * To start the Kafka broker, use the bash script [scripts/start_kafka_broker.sh](scripts/start_kafka_broker.sh)
 * Run the following script for running Kafka model serving - [src/run_kafka_serve.py](src/run_kafka_serve.py)
