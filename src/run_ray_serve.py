@@ -12,7 +12,7 @@ import time
 import ray
 from ray import serve
 
-from deploy.ray_serve import build_app
+from deploy_ray.ray_serve import build_app
 
 logger = logging.getLogger("ray.serve")
 
