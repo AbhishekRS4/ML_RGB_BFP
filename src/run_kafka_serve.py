@@ -13,7 +13,7 @@ Usage:
 import argparse
 import logging
 
-from deploy.kafka_serve import run_kafka_inference
+from deploy_kafka.kafka_serve import run_kafka_inference
 
 
 def main():
