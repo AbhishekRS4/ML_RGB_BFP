@@ -26,7 +26,6 @@ from loss_func.focal_loss import FocalLoss
 from metrics.compute_metrics import SemSegMetricsCalculator
 from models.seg_former import SegFormerFinetune
 
-
 os.environ["NCCL_SOCKET_IFNAME"] = "lo"
 os.environ["NCCL_P2P_DISABLE"] = "1"
 

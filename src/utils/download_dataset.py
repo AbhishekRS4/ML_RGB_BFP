@@ -16,7 +16,6 @@ from typing import Literal
 
 from huggingface_hub import HfFileSystem
 
-
 DATASET_PATH = "hf://datasets/hotosm/vhr-building-segmentation/data"
 VALID_SPLITS = ("train", "test", "validation")
 
